@@ -2,8 +2,9 @@
 
 Bone-segmentation-aware hand X-ray synthesis.
 
-Official model and generation code for **TODO: paper title** (TODO: venue, year).
-[[Paper]](TODO) [[Weights]](TODO: Hugging Face link)
+Official model and generation code for **Bone-Segmentation-Guided High-Resolution
+Adult Hand X-ray Synthesis**, Yinzhu Jin et al. (under review at ISBI).
+[[Weights]](TODO: Hugging Face link)
 
 handXR generates 1024×1024 hand X-rays conditioned on patient attributes
 (sex, race, age, cohort, pain, arthritis). It works in two stages:
@@ -44,8 +45,8 @@ python generate.py --sex female --race white --cohort oai --pain positive \
 ```
 
 This writes `xray_00000.png`, … and, for the two-stage pipeline, the generated
-bone masks `mask_00000.png`, … (pixel value = bone index 1–27, 0 = background;
-colored for viewing). `metadata.json` records the attributes and seeds.
+bone masks `mask_00000.png`, … (pixel value = bone label below, colored for
+viewing). `metadata.json` records the attributes and seeds.
 
 Baseline:
 
@@ -67,6 +68,23 @@ Other options: `--seed` (batch *b* uses seed + *b*), `--batch-size`, `--steps`,
 | `--pain` | `negative`, `positive` |
 | `--arthritis` | `none`, `rheum`, `osteo` |
 | `--age` | age in years |
+
+### Bone labels
+
+Mask label maps use 0 = background and 1–27 for the bones below (also
+`handxr.BONES`). In the one-hot masks, channel *c* holds bone *c*+1.
+
+| Label | Bone | Label | Bone | Label | Bone |
+|---|---|---|---|---|---|
+| 1 | capitate | 10 | metacarpal 2 | 19 | proximal phalanx 1 |
+| 2 | distal phalanx 1 | 11 | metacarpal 3 | 20 | proximal phalanx 2 |
+| 3 | distal phalanx 2 | 12 | metacarpal 4 | 21 | proximal phalanx 3 |
+| 4 | distal phalanx 3 | 13 | metacarpal 5 | 22 | proximal phalanx 4 |
+| 5 | distal phalanx 4 | 14 | middle phalanx 2 | 23 | proximal phalanx 5 |
+| 6 | distal phalanx 5 | 15 | middle phalanx 3 | 24 | scaphoid |
+| 7 | hamate | 16 | middle phalanx 4 | 25 | trapezium |
+| 8 | lunate | 17 | middle phalanx 5 | 26 | trapezoid |
+| 9 | metacarpal 1 | 18 | pisiform | 27 | triquetrum |
 
 ### Python API
 
@@ -105,9 +123,11 @@ tools/convert_checkpoint.py   converts original training checkpoints to the rele
 
 ## Citation
 
-```bibtex
-TODO
-```
+The paper is under review at ISBI; citation details will be added once it is published.
+
+## Contact
+
+Yinzhu Jin, yij059@ucsd.edu
 
 ## Acknowledgments
 

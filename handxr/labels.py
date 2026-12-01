@@ -1,5 +1,22 @@
-"""Patient attributes the models are conditioned on, and their integer codes."""
+"""Patient attributes the models are conditioned on, and the bone label map."""
 import torch
+
+# Bone label map: 0 = background, k = BONES[k - 1]. Mask channel c holds bone c + 1.
+BONES = [
+    "capitate",
+    "distal phalanx 1", "distal phalanx 2", "distal phalanx 3", "distal phalanx 4", "distal phalanx 5",
+    "hamate",
+    "lunate",
+    "metacarpal 1", "metacarpal 2", "metacarpal 3", "metacarpal 4", "metacarpal 5",
+    "middle phalanx 2", "middle phalanx 3", "middle phalanx 4", "middle phalanx 5",
+    "pisiform",
+    "proximal phalanx 1", "proximal phalanx 2", "proximal phalanx 3", "proximal phalanx 4", "proximal phalanx 5",
+    "scaphoid",
+    "trapezium",
+    "trapezoid",
+    "triquetrum",
+]
+assert len(BONES) == 27
 
 CATEGORIES = {
     "sex": {"male": 0, "female": 1},
