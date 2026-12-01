@@ -160,8 +160,6 @@ handxr/
   labels.py     attribute names and codes
   configs.py    architectures and sampling settings of the released models
 generate.py     command-line generation
-tools/convert_checkpoint.py   converts original training checkpoints to the release format
-tools/check_precision.py      checks the release weights sample exactly like the fp32 originals
 ```
 
 ## Citation
