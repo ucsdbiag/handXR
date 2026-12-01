@@ -44,21 +44,46 @@ python generate.py --sex female --race white --cohort oai --pain positive \
     --arthritis osteo --age 62 --num 8 --out samples/
 ```
 
-This writes `xray_00000.png`, … and, for the two-stage pipeline, the generated
-bone masks `mask_00000.png`, … (pixel value = bone label below, colored for
-viewing). `metadata.json` records the attributes and seeds.
+This writes `xray_00000.png`, … and the generated bone masks `mask_00000.png`, …
+(pixel value = bone label, see [Bone labels](#bone-labels); colored for viewing).
+`metadata.json` records the attributes and seeds.
 
-Baseline:
+**Pipelines** (`--pipeline`):
+
+| Pipeline | Input | Output |
+|---|---|---|
+| `two-stage` (default) | attributes | bone masks + X-rays |
+| `mask` | attributes | bone masks only (stage 1) |
+| `xray` | your bone masks (`--masks`) + attributes | X-rays (stage 2) |
+| `one-stage` | attributes | X-rays (baseline, no masks) |
 
 ```bash
-python generate.py --pipeline one-stage --sex male --race black --cohort rheum \
-    --pain negative --arthritis rheum --age 48 --num 8 --out samples_onestage/
+# X-rays from your own segmentations (a file or a folder of label maps)
+python generate.py --pipeline xray --masks my_masks/ --sex female --age 70 --out from_masks/
+
+# run the stages separately: masks first, inspect or edit them, then X-rays
+python generate.py --pipeline mask --num 8 --out masks/
+python generate.py --pipeline xray --masks masks/ --out xrays/
 ```
 
-Other options: `--seed` (batch *b* uses seed + *b*), `--batch-size`, `--steps`,
-`--device`, `--compile`, `--save-npy`. See `python generate.py --help`.
+`--masks` takes 1024×1024 bone label maps (0 = background, 1–27 = bones) as
+`.png` or `.npy`; the `mask_*.png` files written by the `mask` pipeline can be
+used directly.
+
+**Multiple GPUs:** `--devices 0,1,2,3` runs one worker per GPU (default: all
+visible GPUs). Batches are split across workers, and each batch has its own
+seed (`--seed` + batch number), so the images are the same whatever devices you
+use. Each worker loads one model at a time, so a GPU only ever needs memory for
+the larger model (the mask model, ~0.85B parameters).
+
+Other options: `--batch-size`, `--steps`, `--compile`, `--save-npy`.
+See `python generate.py --help`.
 
 ### Attributes
+
+All attributes are optional. Leave one out to generate without it (the model
+was trained with attributes randomly dropped); leave all out for unconditional
+generation, e.g. `python generate.py --num 8`.
 
 | Option | Values |
 |---|---|
@@ -92,20 +117,23 @@ Mask label maps use 0 = background and 1–27 for the bones below (also
 import torch, handxr
 
 device = "cuda"
-labels = handxr.make_labels(4, device, sex="female", race="asian", cohort="oai",
-                            pain="negative", arthritis="none", age=55)
+# one value for the whole batch or one per image; None = not given
+labels = handxr.make_labels(4, device, sex="female", race=["asian", "white", None, None],
+                            cohort="oai", age=[55, 60, 65, None])
 mask_model = handxr.load_sampler("mask", "checkpoints", device)
 xray_model = handxr.load_sampler("xray", "checkpoints", device)
 
 with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
     masks = mask_model.generate(labels, torch.randn(4, 27, 1024, 1024, device=device)).float()
-    xrays = xray_model.generate(handxr.xray_condition(masks), labels,
-                                torch.randn(4, 1, 1024, 1024, device=device))   # in [-1, 1]
+    cond = handxr.xray_condition(masks)              # stage 1 -> stage 2: masks + edge map
+    xrays = xray_model.generate(cond, labels, torch.randn(4, 1, 1024, 1024, device=device))  # in [-1, 1]
+
+label_maps = handxr.masks_to_labels(masks.cpu())     # (4, 1024, 1024), 0..27
 ```
 
-The X-ray model can also be driven with your own bone segmentations: pass a
-(B, 27, 1024, 1024) one-hot mask in {-1, +1} (channel *k* = bone *k*+1) to
-`handxr.xray_condition`.
+To use your own segmentations, convert a (B, 1024, 1024) label map with
+`handxr.labels_to_masks(label_map)` and pass it to `handxr.xray_condition`.
+Sampling settings can be changed with `load_sampler(..., steps=, eta=, guidance=)`.
 
 ## Repository layout
 
@@ -114,7 +142,7 @@ handxr/
   model.py      JiT network with patient-attribute conditioning
   layers.py     rotary/position embeddings, RMSNorm
   samplers.py   MaskSampler, XraySampler, OneStageSampler
-  edges.py      bone edge maps from masks
+  edges.py      label maps <-> masks, edge maps, stage 1 -> stage 2 conditioning
   labels.py     attribute names and codes
   configs.py    architectures and sampling settings of the released models
 generate.py     command-line generation

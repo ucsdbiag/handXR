@@ -84,7 +84,11 @@ class LabelEmbedder(nn.Module):
 
 
 class TotalLabelEmbedder(nn.Module):
-    """Embeds the patient attributes: sex, race, cohort, pain, arthritis (categorical) and age (sinusoidal)."""
+    """Embeds the patient attributes: sex, race, cohort, pain, arthritis (categorical) and age (sinusoidal).
+
+    "Not given": a categorical attribute equal to its number of classes (the extra embedding row),
+    or an age of NaN (zero embedding). All attributes not given == `unconditional()`.
+    """
 
     def __init__(self, hidden_size):
         super().__init__()
@@ -124,7 +128,9 @@ class TotalLabelEmbedder(nn.Module):
         return self.mlp(y_emb)
 
     def forward(self, labels):
-        age_emb = self.sinusoidal_embedding(labels["age"])
+        age = labels["age"]
+        age_missing = torch.isnan(age).view(-1, 1)
+        age_emb = self.sinusoidal_embedding(torch.nan_to_num(age)).masked_fill(age_missing, 0)
         sex_emb = self.sex_embedder(labels["sex"])
         race_emb = self.race_embedder(labels["race"])
         cohort_emb = self.cohort_embedder(labels["cohort"])

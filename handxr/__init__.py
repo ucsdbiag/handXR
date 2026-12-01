@@ -4,7 +4,7 @@ import os
 import torch
 
 from .configs import MODELS, NUM_BONES
-from .edges import compute_edges, masks_to_labels, xray_condition
+from .edges import compute_edges, labels_to_masks, masks_to_labels, xray_condition
 from .labels import BONES, CATEGORIES, make_labels
 from .model import JiT
 from .samplers import MaskSampler, OneStageSampler, XraySampler
@@ -45,6 +45,6 @@ def load_sampler(name, checkpoint_dir="checkpoints", device="cpu", **sampling_ov
 
 __all__ = [
     "JiT", "MaskSampler", "XraySampler", "OneStageSampler", "MODELS", "NUM_BONES", "BONES", "CATEGORIES",
-    "make_labels", "compute_edges", "masks_to_labels", "xray_condition",
+    "make_labels", "compute_edges", "masks_to_labels", "labels_to_masks", "xray_condition",
     "clean_state_dict", "load_state_dict", "build_net", "load_sampler",
 ]

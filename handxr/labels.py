@@ -36,14 +36,33 @@ DESCRIPTIONS = {
 }
 
 
-def make_labels(batch_size, device, sex, race, cohort, pain, arthritis, age):
-    """Label dict in the format the models expect, with the same values repeated for the whole batch."""
+def make_labels(batch_size, device, sex=None, race=None, cohort=None, pain=None, arthritis=None, age=None):
+    """Label dict in the format the models expect.
+
+    Each attribute is either one value for the whole batch or a list with one value per image.
+    None means "not given": the model generates without that attribute. With every attribute
+    None the condition is the same as the model's unconditional one.
+    """
+    def per_image(name, value):
+        if isinstance(value, (list, tuple)):
+            if len(value) != batch_size:
+                raise ValueError(f"{name}: got {len(value)} values for a batch of {batch_size}")
+            return list(value)
+        return [value] * batch_size
+
     def code(name, value):
         table = CATEGORIES[name]
-        if value not in table:
-            raise ValueError(f"{name} must be one of {list(table)}, got {value!r}")
-        return torch.full((batch_size,), table[value], dtype=torch.int32, device=device)
+        codes = []
+        for v in per_image(name, value):
+            if v is None:
+                codes.append(len(table))  # the extra "not given" class
+            elif v in table:
+                codes.append(table[v])
+            else:
+                raise ValueError(f"{name} must be one of {list(table)} or None, got {v!r}")
+        return torch.tensor(codes, dtype=torch.int32, device=device)
 
+    ages = [float("nan") if a is None else float(a) for a in per_image("age", age)]  # NaN = not given
     return {
         "sex": code("sex", sex),
         "race": code("race", race),
@@ -51,5 +70,5 @@ def make_labels(batch_size, device, sex, race, cohort, pain, arthritis, age):
         "pain": code("pain", pain),
         "arth": code("arthritis", arthritis),
         # years; float64 (NumPy's default float type)
-        "age": torch.full((batch_size,), float(age), dtype=torch.float64, device=device),
+        "age": torch.tensor(ages, dtype=torch.float64, device=device),
     }
