@@ -4,7 +4,7 @@ Bone-segmentation-aware hand X-ray synthesis.
 
 Official model and generation code for **Bone-Segmentation-Guided High-Resolution
 Adult Hand X-ray Synthesis**, Yinzhu Jin et al. (under review at ISBI).
-[[Weights]](TODO: Hugging Face link)
+[[Weights]](https://github.com/ucsdbiag/handXR/releases/latest)
 
 handXR generates 1024×1024 hand X-rays conditioned on patient attributes
 (sex, race, age, cohort, pain, arthritis). It works in two stages:
@@ -28,14 +28,28 @@ sampled with 250 network evaluations at 1024×1024.
 
 ## Weights
 
-Download the weights from TODO: Hugging Face link and put them in `checkpoints/`:
+Download the weights from the [latest release](https://github.com/ucsdbiag/handXR/releases/latest)
+into `checkpoints/`:
+
+```bash
+mkdir -p checkpoints && cd checkpoints
+for f in handxr_mask handxr_xray handxr_onestage; do
+    wget https://github.com/ucsdbiag/handXR/releases/latest/download/$f.safetensors
+done
+cd ..
+```
 
 ```
 checkpoints/
-├── handxr_mask.safetensors       # mask model
-├── handxr_xray.safetensors       # X-ray model
-└── handxr_onestage.safetensors   # one-stage baseline (optional)
+├── handxr_mask.safetensors       # mask model         (~1.7 GB)
+├── handxr_xray.safetensors       # X-ray model        (~1.2 GB)
+└── handxr_onestage.safetensors   # one-stage baseline (~1.2 GB, optional)
 ```
+
+The Linear and Conv layers are stored in bf16 and everything else in fp32.
+Sampling runs under bf16 autocast on GPU, which uses those layers in bf16
+anyway, so these files give exactly the same samples as the original fp32
+weights.
 
 ## Generate images
 
@@ -147,6 +161,7 @@ handxr/
   configs.py    architectures and sampling settings of the released models
 generate.py     command-line generation
 tools/convert_checkpoint.py   converts original training checkpoints to the release format
+tools/check_precision.py      checks the release weights sample exactly like the fp32 originals
 ```
 
 ## Citation
