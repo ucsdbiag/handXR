@@ -164,7 +164,7 @@ The network and sampler are adapted from [JiT](https://github.com/LTH14/JiT)
 arXiv:2511.13720), which builds on [SiT](https://github.com/willisma/SiT) and
 [LightningDiT](https://github.com/hustvl/LightningDiT).
 
-This work used data from the Osteoarthritis Initiative (OAI). TODO: OAI acknowledgment text required by its data use agreement, and funding.
+This work uses data from the Osteoarthritis Initiative (OAI), a public-private partnership funded by the National Institutes of Health and conducted by the OAI Study Investigators. The released models were trained in part on OAI data and do not necessarily reflect the opinions or views of the OAI investigators or the NIH.
 
 ## License
 
